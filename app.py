@@ -12,7 +12,7 @@ import urllib.request
 
 import streamlit as st
 
-# ===== 变量区（Streamlit Secrets / 环境变量填，变量名与 nethely 版一致）=====
+# ===== 变量区（Streamlit Secrets / 环境变量填）=====
 # UUID        哪吒和节点共用；不填不起节点（sbx）
 # DOMAIN      隧道域名，源站 http://localhost:9527
 # SB_PORT     节点本地端口，隧道源站端口要对上（默认 9527）
@@ -130,6 +130,12 @@ def run_component(name, asset, symbol, payload, cfg, workdir):
             fn.restype = ctypes.c_int
             print(f"[INFO] {name} started", flush=True)
             rc = fn(json.dumps(payload).encode())
+            if name == "bot" and rc in (0, -2):
+                # StartCloudflared 连通后即返回 0，隧道在后台常驻（不阻塞）；
+                # -2 = 已在运行。两种都算成功，本线程停驻，不再重启。
+                print("[INFO] bot connected, tunnel running in background", flush=True)
+                while True:
+                    time.sleep(3600)
             print(f"[WARN] {name} exited rc={rc}, restart in {delay}s", flush=True)
         except Exception as e:  # noqa: BLE001
             print(f"[WARN] {name} error: {e}, restart in {delay}s", flush=True)
@@ -220,6 +226,10 @@ start_services()
 st.set_page_config(page_title="Hello", layout="centered")
 try:
     with open("index.html", "r", encoding="utf-8") as f:
-        st.components.v1.html(f.read(), height=800, scrolling=True)
+        html_content = f.read()
+    if hasattr(st, "iframe"):
+        st.iframe(html_content, height=800)
+    else:
+        st.components.v1.html(html_content, height=800, scrolling=True)
 except FileNotFoundError:
     st.write("Hello, World!")
