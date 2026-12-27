@@ -1,8 +1,1 @@
 streamlit
-grpcio
-grpcio-tools
-protobuf
-pyyaml
-psutil
-aiohttp
-starlette<1.4,>=1.3
